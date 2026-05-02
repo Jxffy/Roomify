@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Roomify</title>
+    <style>
+        :root {
+            --sidebar-bg: #2d3e50;
+            --main-bg: #f5f7fb;
+            --primary: #1abc9c;
+            --primary-dark: #16a085;
+            --white: #ffffff;
+            --border: #e3e9ef;
+            --text-main: #333;
+            --text-muted: #777;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            height: 100vh;
+            background: var(--main-bg);
+            overflow: hidden;
+            color: var(--text-main);
+        }
+
+        /* --- Sidebar Navigation --- */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            padding: 30px 25px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: var(--primary);
+        }
+
+        .nav-item {
+            display: block;
+            padding: 15px 25px;
+            color: #aeb9c6;
+            text-decoration: none;
+            transition: 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: #3c546a;
+            color: white;
+            border-left-color: var(--primary);
+        }
+
+        /* User Profile Panel in Sidebar */
+        .user-panel {
+            margin-top: auto;
+            padding: 20px;
+            background: #243141;
+            border-top: 1px solid #3c546a;
+        }
+
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        /* --- Main Content --- */
+        .main {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h2 { margin: 0; font-weight: 600; color: var(--sidebar-bg); }
+
+        .recommend-tag {
+            background: #fff8e1;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid #ffe082;
+            font-size: 0.9rem;
+        }
+
+        /* --- Dashboard Grid --- */
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .card h3 {
+            margin: 0 0 20px 0;
+            font-size: 1.2rem;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* --- Table Styling --- */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; border-bottom: 2px solid var(--border); }
+        td { padding: 15px 12px; border-bottom: 1px solid var(--border); }
+
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .busy { background: #fdedec; color: var(--danger); }
+        .free { background: #e8f8f0; color: var(--success); }
+
+        /* --- Quick Reservation Form --- */
+        .booking-form label { display: block; font-size: 0.8rem; font-weight: bold; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
+        .booking-form input { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+        .booking-form input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.1); }
+
+        .time-row { display: flex; gap: 15px; }
+        .time-row > div { flex: 1; }
+
+        .book-btn { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .book-btn:hover { background: var(--primary-dark); }
+
+        .error-box { margin-top: 15px; padding: 12px; background: #fdedec; color: var(--danger); border: 1px solid #fadbd8; border-radius: 6px; font-size: 0.85rem; }
+
+        /* --- Modal --- */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+        .modal-content { background: white; width: 420px; margin: 10% auto; padding: 30px; border-radius: 15px; text-align: center; position: relative; }
+        #roomImg { width: 100%; height: 220px; object-fit: cover; border-radius: 10px; margin: 20px 0; border: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-logo">ROOMIFY</div>
+        <a href="/dashboard/{{ staff_id }}" class="nav-item active">Dashboard</a>
+        <a href="/schedule/{{ staff_id }}" class="nav-item">My Schedule</a>
+        <a href="/" class="nav-item">Sign Out</a>
+
+        <div class="user-panel">
+            <div class="profile-info">
+                <div class="avatar">{{ username[0] }}</div>
+                <div>
+                    <div style="font-weight: bold; font-size: 0.9rem;">{{ username }}</div>
+                    <div style="font-size: 0.75rem; color: var(--primary);">Staff ID: #{{ staff_id }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main">
+        <header>
+            <div>
+                <h2>Welcome back, {{ username }}!</h2>
+                <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Manage and book your workspace for today.</p>
+            </div>
+            {% if recommended %}
+            <div class="recommend-tag">
+                ⭐ Recommended: <b>Room {{ recommended }}</b>
+            </div>
+            {% endif %}
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h3>Live Room Status</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Room Info</th>
+                            <th>Status</th>
+                            <th>Current/Upcoming</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for room in rooms %}
+                        <tr>
+                            <td>
+                                <strong>Room {{ room.id }}</strong><br>
+                                <small style="color: var(--text-muted);">{{ room.capacity }} Seats | AC: {{ room.ac }}</small>
+                            </td>
+                            <td>
+                                <span class="badge {{ 'busy' if room.is_booked else 'free' }}">
+                                    {{ 'Occupied' if room.is_booked else 'Available' }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if room.is_booked %}
+                                    <small>By: <b>{{ room.booked_by }}</b><br>Free at: {{ room.free_at }}</small>
+                                {% elif room.upcoming_staff %}
+                                    <small style="color: var(--warning);"><b>Next:</b> {{ room.upcoming_staff }}<br>At {{ room.upcoming_time }}</small>
+                                {% else %}
+                                    <small style="color: var(--text-muted);">No bookings today</small>
+                                {% endif %}
+                            </td>
+                            <td><button style="padding: 6px 12px; cursor: pointer;" onclick="viewRoom('{{ room.id }}')">View</button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+ <div class="card">
+    <h3>Quick Reservation</h3>
+    <form action="/book_ui" method="post" class="booking-form">
+        <input type="hidden" name="staff_id" value="{{ staff_id }}">
+
+        <!-- ADDED: Subject Input -->
+        <label>Class Subject</label>
+        <input type="text" name="subject" placeholder="e.g., Python Basics" required>
+
+        <label>Room ID</label>
+        <input type="number" name="room_id" placeholder="Enter Room #" required>
+
+        <label>Date</label>
+        <input type="date" name="date" required id="todayDate">
+
+        <div class="time-row">
+            <div>
+                <label>Start</label>
+                <input type="time" name="start_time" required>
+            </div>
+            <div>
+                <label>End</label>
+                <input type="time" name="end_time" required>
+            </div>
+        </div>
+
+        <button type="submit" class="book-btn">Confirm Booking</button>
+
+        {% if error %}
+            <div class="error-box">⚠️ {{ error }}</div>
+        {% endif %}
+    </form>
+</div>
+
+    <div id="roomModal" class="modal">
+        <div class="modal-content">
+            <span style="position:absolute; right:20px; top:15px; cursor:pointer; font-size:24px;" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Room Details</h2>
+            <img id="roomImg" src="">
+            <p style="color: #666; font-size: 0.95rem;">Premium environment designed for productivity and team collaboration.</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('todayDate').valueAsDate = new Date();
+
+        function viewRoom(id) {
+            document.getElementById('modalTitle').innerText = "Room " + id + " Preview";
+            document.getElementById('roomImg').src = "/static/images/room" + id + ".jpg";
+            document.getElementById('roomModal').style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById('roomModal').style.display = "none";
+        }
+
+        window.onclick = function(event) {
+            if (event.target == document.getElementById('roomModal')) closeModal();
+        }
+    </script>
+</body>
+</html>

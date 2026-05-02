@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Welcome to Roomify</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #f5f7fb; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .gate-card { background: white; padding: 50px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; }
+        .options { display: flex; gap: 20px; margin-top: 30px; }
+        .choice-btn {
+            padding: 20px 40px; border: none; border-radius: 12px; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: 0.3s; color: white; width: 150px;
+        }
+        .staff-btn { background: #1abc9c; } /* Green */
+        .staff-btn:hover { background: #16a085; transform: translateY(-5px); }
+        .student-btn { background: #9b59b6; } /* Purple */
+        .student-btn:hover { background: #8e44ad; transform: translateY(-5px); }
+        h1 { color: #2c3e50; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="gate-card">
+        <h1>Identify Yourself</h1>
+        <p>Please select your portal to continue</p>
+        <div class="options">
+            <button class="choice-btn staff-btn" onclick="location.href='/login/staff'">Staff</button>
+            <button class="choice-btn student-btn" onclick="location.href='/login/student'">Student</button>
+        </div>
+    </div>
+</body>
+</html>

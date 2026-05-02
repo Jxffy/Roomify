@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Schedule | Roomify</title>
+    <style>
+        :root {
+            --sidebar-bg: #2d3e50;
+            --main-bg: #f5f7fb;
+            --primary: #1abc9c;
+            --white: #ffffff;
+            --border: #e3e9ef;
+            --text-main: #333;
+            --text-muted: #777;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --info: #3498db;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            height: 100vh;
+            background: var(--main-bg);
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--sidebar-bg); color: white; display: flex; flex-direction: column; }
+        .sidebar-logo { padding: 30px 25px; font-size: 1.6rem; font-weight: bold; color: var(--primary); }
+        .nav-item { padding: 15px 25px; color: #aeb9c6; text-decoration: none; border-left: 4px solid transparent; transition: 0.3s; }
+        .nav-item:hover, .nav-item.active { background: #3c546a; color: white; border-left-color: var(--primary); }
+
+        /* Main Content */
+        .main { flex: 1; padding: 30px 40px; overflow-y: auto; }
+        .header-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+
+        /* Alerts */
+        .alert { padding: 12px; border-radius: 8px; margin-bottom: 20px; text-align: center; font-weight: 600; animation: fadeOut 5s forwards; }
+        .alert-success { background: var(--success); color: white; }
+        .alert-danger { background: var(--danger); color: white; }
+        @keyframes fadeOut { 0% {opacity: 1;} 80% {opacity: 1;} 100% {opacity: 0; display: none;} }
+
+        /* Schedule Cards */
+        .schedule-card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 15px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+        .info-group { display: flex; gap: 40px; align-items: center; }
+        .room-circle { width: 50px; height: 50px; background: #f0f4f8; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: bold; color: var(--sidebar-bg); }
+        .subject-text { font-size: 1.1rem; font-weight: bold; margin: 0; color: var(--sidebar-bg); }
+        .detail-text { font-size: 0.85rem; color: var(--text-muted); margin: 3px 0 0 0; }
+
+        /* Action Buttons */
+        .actions { display: flex; gap: 10px; }
+        .btn { padding: 10px 15px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: none; display: flex; align-items: center; gap: 5px; transition: 0.3s; }
+        .btn-remind { background: var(--warning); color: white; }
+        .btn-chat { background: var(--info); color: white; text-decoration: none; }
+        .btn-cancel { background: #fee2e2; color: var(--danger); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 5% auto; padding: 25px; width: 500px; border-radius: 12px; position: relative; }
+        .student-list-container { max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; }
+        .student-item { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid var(--border); gap: 12px; }
+        .student-item label { flex: 1; cursor: pointer; }
+        .btn-send { background: var(--primary); color: white; padding: 10px 25px; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-logo">ROOMIFY</div>
+        <a href="/dashboard/{{ staff_id }}" class="nav-item">Dashboard</a>
+        <a href="/schedule/{{ staff_id }}" class="nav-item active">My Schedule</a>
+        <a href="/" class="nav-item">Sign Out</a>
+    </div>
+
+    <div class="main">
+        {% if request.query_params.get('msg') %}
+        <div class="alert alert-success">✅ {{ request.query_params.get('msg') }}</div>
+        {% endif %}
+
+        <div class="header-section">
+            <h2>Your Booking Schedule</h2>
+        </div>
+
+        {% if bookings %}
+            {% for b in bookings %}
+            <div class="schedule-card">
+                <div class="info-group">
+                    <div class="room-circle"><span>ROOM</span>{{ b.room_id }}</div>
+                    <div>
+                        <p class="subject-text">{{ b.subject }}</p>
+                        <p class="detail-text">📅 {{ b.date }} | 🕒 {{ b.start }} - {{ b.end }}</p>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <a href="/class_room/{{ b.id }}?user_id={{ staff_id }}&role=staff" target="_blank" class="btn btn-chat">💬 Chat</a>
+
+                    {% if not b.is_past %}
+                    <!-- Added b.id to the function call -->
+                    <button class="btn btn-remind" onclick="openReminderModal('{{ b.subject }}', '{{ b.id }}')">📢 Remind</button>
+                    <form action="/cancel_booking/{{ b.id }}" method="post">
+                        <input type="hidden" name="staff_id" value="{{ staff_id }}">
+                        <button type="submit" class="btn btn-cancel">Cancel</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>No bookings found.</p>
+        {% endif %}
+    </div>
+
+    <!-- REMINDER MODAL -->
+    <div id="reminderModal" class="modal">
+        <div class="modal-content">
+            <span style="float:right; cursor:pointer;" onclick="closeModal()">&times;</span>
+            <h3>Remind Selected Students</h3>
+            <p id="targetSubject" style="color: var(--warning); font-weight: bold;"></p>
+
+            <form action="/send_custom_reminder" method="post">
+                <input type="hidden" name="staff_id" value="{{ staff_id }}">
+                <input type="hidden" name="subject" id="hiddenSubject">
+
+                <!-- Added hidden input for booking_id -->
+                <input type="hidden" name="booking_id" id="hiddenBookingId">
+
+                <div class="student-list-container">
+                    {% for s in students %}
+                    <div class="student-item">
+                        <input type="checkbox" name="selected_students" value="{{ s.id }}" id="stu_{{ s.id }}">
+                        <label for="stu_{{ s.id }}">
+                            <strong>{{ s.name }}</strong> ({{ s.course_name }})
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-send">🚀 Send to Checked Students Only</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Updated to accept bookingId
+        function openReminderModal(subject, bookingId) {
+            document.getElementById('reminderModal').style.display = 'block';
+            document.getElementById('targetSubject').innerText = "Subject: " + subject;
+            document.getElementById('hiddenSubject').value = subject;
+
+            // Set the hidden booking ID
+            document.getElementById('hiddenBookingId').value = bookingId;
+        }
+
+        function closeModal() {
+            document.getElementById('reminderModal').style.display = 'none';
+        }
+
+        // Close modal if user clicks outside of it
+        window.onclick = function(event) {
+            let modal = document.getElementById('reminderModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

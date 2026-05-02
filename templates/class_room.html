@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Room | Roomify</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --main-bg: #f5f7fb;
+            --white: #ffffff;
+            --border: #e3e9ef;
+            --chat-self-bg: #cff4fc;
+            --chat-other-bg: #f1f3f5;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--main-bg);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Top Header */
+        .class-header {
+            background: white;
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-info { display: flex; gap: 20px; color: #666; font-size: 0.9rem; }
+
+        /* Main Chat Section */
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Style for other people's messages */
+        .message-other {
+            align-self: flex-start;
+            background: var(--white);
+            border: 1px solid var(--border);
+        }
+
+        /* Style for your own messages */
+        .message-self {
+            align-self: flex-end;
+            background: var(--chat-self-bg);
+            text-align: right;
+        }
+
+        .sender-name { font-weight: bold; font-size: 0.8rem; margin-bottom: 4px; color: #444; }
+        .message-text { margin: 0; font-size: 0.95rem; line-height: 1.4; }
+        .message-time { font-size: 0.7rem; color: #888; margin-top: 5px; }
+
+        /* Input Area at bottom */
+        .input-form {
+            background: white;
+            padding: 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            display: flex;
+            width: 100%;
+            max-width: 900px;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            resize: none;
+        }
+
+        .btn-send {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Footer Info */
+        .staff-footer {
+            background: #fff;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #777;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="class-header">
+        <div>
+            <h2 style="margin:0;">{{ booking.subject }}</h2>
+            <div class="header-info">
+                <span>📍 Room {{ booking.room_id }}</span>
+                <span>📅 {{ booking.date }}</span>
+                <span>🕒 {{ booking.start_time.strftime('%H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}</span>
+            </div>
+        </div>
+        <button onclick="window.close()" style="cursor:pointer; padding: 8px 15px; border-radius: 5px; border: 1px solid #ddd;">✖ Close Room</button>
+    </div>
+
+    <div class="chat-container" id="chatContainer">
+        {% if messages %}
+            {% for m in messages %}
+                {% set is_self = (m.user_id|int == current_user_id|int and m.role == user_role) %}
+
+                <div class="message-bubble {{ 'message-self' if is_self else 'message-other' }}">
+                    <span class="sender-name">{{ m.sender_name }} ({{ m.role | capitalize }})</span>
+                    <p class="message-text">{{ m.message }}</p>
+                    <span class="message-time">{{ m.timestamp | datetimeformat }}</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align: center; color: #999; margin-top: 50px;">No messages yet. Start the conversation!</p>
+        {% endif %}
+    </div>
+
+    <form class="input-form" action="/post_chat_message/{{ booking.id }}" method="post">
+        <div class="input-wrapper">
+            <input type="hidden" name="user_id" value="{{ current_user_id }}">
+            <input type="hidden" name="user_role" value="{{ user_role }}">
+            <textarea name="message" class="message-input" placeholder="Type a message..." required rows="1"></textarea>
+            <button type="submit" class="btn-send">Send 🚀</button>
+        </div>
+    </form>
+
+    <div class="staff-footer">
+        Instructor: <strong>{{ staff.username }}</strong> |
+        Contact: <strong>{{ staff.phone_number if staff.phone_number else 'Not Available' }}</strong> |
+        Class: <strong>{{ booking.subject }}</strong>
+    </div>
+
+    <script>
+        var objDiv = document.getElementById("chatContainer");
+        objDiv.scrollTop = objDiv.scrollHeight;
+    </script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal | Roomify</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --bg: #f4f7fb;
+            --text-dark: #2c3e50;
+            --text-light: #7f8c8d;
+            --accent: #f39c12;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-dark);
+        }
+        .container { max-width: 800px; margin: auto; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .header h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+        .header p { margin: 5px 0 0 0; color: var(--text-light); }
+
+        /* Reminder Section Styling */
+        .reminder-container { margin-top: 20px; }
+        .reminder-card {
+            background: #fff9eb;
+            border-left: 6px solid var(--accent);
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            /* Animation to make new reminders catch the eye */
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .reminder-icon { font-size: 1.5rem; margin-right: 15px; }
+        .reminder-content { flex-grow: 1; }
+        .reminder-content strong { color: #d35400; }
+        .reminder-content p { margin: 2px 0 0 0; font-size: 0.9rem; color: #555; }
+
+        .class-link { text-decoration: none; color: inherit; display: block; margin-top: 15px; }
+        .class-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 6px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .class-card:hover { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.05); cursor: pointer; }
+
+        .subject-name { font-size: 1.2rem; font-weight: bold; margin: 0; }
+        .instructor-name { color: var(--text-light); margin: 5px 0; font-size: 0.95rem; }
+        .room-info {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 12px;
+            background: #f0f3f5;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .time-badge {
+            background: #e1f5fe;
+            color: #01579b;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .logout-btn {
+            color: #e74c3c;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 8px 15px;
+            border: 2px solid #e74c3c;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+        .logout-btn:hover { background: #e74c3c; color: white; }
+
+        h3 { margin-top: 30px; color: var(--text-dark); border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1>Welcome, {{ student.name }}</h1>
+                <p><strong>Course:</strong> {{ student.course_name }}</p>
+            </div>
+            <a href="/" class="logout-btn">Logout</a>
+        </div>
+
+        <!-- Personal Reminders Section -->
+        {% if reminders %}
+     <div class="reminder-container">
+    <h3>🔔 Important Notifications</h3>
+    {% for r in reminders %}
+    <!-- If 'Hurry' is in the message, add the 'urgent' class -->
+    <div class="reminder-card {% if 'Hurry' in r.message %}urgent{% endif %}">
+        <div class="reminder-icon">
+            {% if 'Hurry' in r.message %}⚠️{% else %}📢{% endif %}
+        </div>
+        <div class="reminder-content">
+            <strong>{{ r.staff_name }} ({{ r.subject }}):</strong>
+            <p>{{ r.message }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+        {% endif %}
+
+        <!-- Daily Schedule -->
+        <h3>Your Schedule for Today <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-light); margin-left: 10px;">(Click a class to open chat room)</span></h3>
+
+        {% for class in classes %}
+        <a href="/class_room/{{ class.booking_id }}?user_id={{ student_id }}&role=student" target="_blank" class="class-link">
+            <div class="class-card">
+                <div>
+                    <p class="subject-name">{{ class.subject }}</p>
+                    <p class="instructor-name">Lecturer: <strong>{{ class.staff_name }}</strong></p>
+                    <div class="room-info">📍 Room {{ class.room_id }}</div>
+                </div>
+
+                <div style="text-align: right;">
+                    <div class="time-badge">{{ class.start }} - {{ class.end }}</div>
+                    <span style="font-size: 0.8rem; color: #999; display: block; margin-top: 8px;">View Class Chat 💬</span>
+                </div>
+            </div>
+        </a>
+        {% else %}
+        <div style="text-align: center; margin-top: 60px;">
+            <img src="https://cdn-icons-png.flaticon.com/512/4076/4076432.png" width="100" style="opacity: 0.2;">
+            <p style="color: #999; font-size: 1.1rem;">You have no classes scheduled for today.</p>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>
